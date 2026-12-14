@@ -26,7 +26,8 @@ header{padding:calc(env(safe-area-inset-top) + 6px) max(8px,env(safe-area-inset-
 #wk[hidden]{display:none}
 .w0{color:var(--sun)}.w6{color:var(--sat)}
 main{flex:1;min-height:0;padding:0 2px calc(env(safe-area-inset-bottom) + 2px);touch-action:pan-y}
-main.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:2px}
+main.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:min-content;gap:2px;align-content:start;overflow-y:auto;padding-bottom:96px}
+main.month .cell{aspect-ratio:3/4;height:auto}
 main.grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:min-content;gap:3px;overflow-y:auto;padding-bottom:110px;align-content:start}
 .cell{position:relative;overflow:hidden;background:var(--cell);text-align:left;display:block;width:100%;height:100%}
 main.grid .cell{aspect-ratio:3/4;height:auto;border-radius:4px}

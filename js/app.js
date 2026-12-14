@@ -7,7 +7,8 @@ const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const EN = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
-const MODES = [[7, '달력'], [4, '4'], [3, '3'], [2, '2'], [1, '1']];
+const MODES = [[7, '달력'], [4, '4'], [5, '5'], [6, '6']];
+const ZOOM = [7, 6, 5, 4]; // 핀치로 벌리면 오른쪽(크게)으로
 const PAPERS = { a4l: [297, 210, 'A4 가로'], a4p: [210, 297, 'A4 세로'], a3l: [420, 297, 'A3 가로'], a3p: [297, 420, 'A3 세로'], sq: [300, 300, '정사각 30cm (포토북)'] };
 const MAXPX = 16000000; // 아이폰 Safari 캔버스 한도(약 1,670만 픽셀) 안쪽
 const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,6 +16,7 @@ const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DEF = { mode: 7, fw: 0, time: '20:00', paper: 'a4l', dpi: 300, fmt: 'jpg', title: true, nums: true, gap: true };
 let S = { ...DEF };
 try { S = { ...DEF, ...JSON.parse(localStorage.getItem('pc.settings') || '{}') }; } catch (e) {}
+if (![7, 4, 5, 6].includes(S.mode)) S.mode = 4; // 예전 1·2·3열 설정 정리
 const saveS = () => { try { localStorage.setItem('pc.settings', JSON.stringify(S)); } catch (e) {} };
 
 let cur = new Date(); cur = new Date(cur.getFullYear(), cur.getMonth(), 1);
@@ -132,9 +134,9 @@ cal.addEventListener('touchend', e => {
   if (pinch0 && e.touches.length < 2) {
     const ch = e.changedTouches, all = [...e.touches, ...ch];
     if (all.length >= 2) {
-      const r = dist(all) / pinch0, i = MODES.findIndex(([v]) => v === S.mode);
-      if (r > 1.2 && i < MODES.length - 1) setMode(MODES[i + 1][0]);
-      else if (r < 0.83 && i > 0) setMode(MODES[i - 1][0]);
+      const r = dist(all) / pinch0, i = ZOOM.indexOf(S.mode);
+      if (r > 1.2 && i < ZOOM.length - 1) setMode(ZOOM[i + 1]);
+      else if (r < 0.83 && i > 0) setMode(ZOOM[i - 1]);
     }
     pinch0 = 0; return;
   }
@@ -292,7 +294,7 @@ $('#sIcs').onclick = async () => {
 
 /* ============ 내보내기 ============ */
 $('#xPaper').innerHTML = Object.entries(PAPERS).map(([k, v]) => `<option value="${k}">${v[2]}</option>`).join('');
-let xYear = false;
+let xYear = false, xLay = 7; // xLay: 7=달력형, 4·5·6 = N×N 이어붙이기
 function pagePx(paper, dpi) {
   const [w, h] = PAPERS[paper], wi = w / 25.4, hi = h / 25.4;
   let d = dpi; if (wi * d * hi * d > MAXPX) d = Math.floor(Math.sqrt(MAXPX / (wi * hi)));
@@ -305,9 +307,62 @@ function syncExp() {
   $('#xYear').textContent = `${cur.getFullYear()}년 전체`;
   $('#xPx').textContent = `${P.W} × ${P.H} px`;
   $('#xNote').textContent = P.dpi < S.dpi ? `아이폰 브라우저 한도 때문에 ${P.dpi}dpi로 맞췄어요. A3를 더 높은 해상도로 뽑으려면 앱 버전이 필요해요.` : (S.dpi >= 300 ? '인쇄용으로 충분한 해상도예요.' : '');
-  $('#xFmtNote').textContent = S.fmt === 'pdf' ? (xYear ? '12개월이 한 PDF 파일에 한 장씩 들어가요.' : '인쇄소에 맡기기 좋아요.') : (xYear ? '12개 이미지를 zip 하나로 묶어 저장해요.' : '');
+  for (const b of $('#xLay').children) b.setAttribute('aria-pressed', String(+b.dataset.v === xLay));
+  const n = allPages().length;
+  $('#xLayNote').textContent = xLay === 7 ? '한 달을 요일에 맞춘 달력 한 장으로 출력해요.'
+    : `하루 한 칸씩 ${xLay}×${xLay}(${xLay * xLay}일)로 이어서 채워요. 한 달에 ${Math.ceil(31 / (xLay * xLay))}쪽 안팎이고, 세로 용지에 꽉 맞아요.`;
+  $('#xFmtNote').textContent = (S.fmt === 'pdf' ? `모두 ${n}쪽짜리 PDF 한 파일로 저장해요.` : n > 1 ? `이미지 ${n}장을 zip 하나로 묶어 저장해요.` : '') ;
   $('#xTitle').checked = S.title; $('#xNums').checked = S.nums; $('#xGap').checked = S.gap;
 }
+const FONT = '-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
+const wdColor = w => w === 0 ? '#e0402b' : w === 6 ? '#2f6fd6' : '#1b1918';
+function drawTitle(x, y, m, left, top, th, right, rightEdge) {
+  const base = top + th * 0.8; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.fillStyle = '#1b1918'; x.font = `800 ${th * 0.8}px ${FONT}`; x.fillText(String(m + 1), left, base);
+  const nx = left + x.measureText(String(m + 1)).width + th * 0.18;
+  x.font = `700 ${th * 0.2}px ${FONT}`; x.fillText(EN[m], nx, base - th * 0.3);
+  x.font = `400 ${th * 0.17}px ${FONT}`; x.fillStyle = '#8a837e'; x.fillText(String(y), nx, base - th * 0.04);
+  if (right) { x.textAlign = 'right'; x.font = `600 ${th * 0.17}px ${FONT}`; x.fillText(right, rightEdge, base - th * 0.04); x.textAlign = 'left'; }
+}
+// 사진 한 칸: 칸을 꽉 채우도록 가운데 기준으로 잘라 그림 (사진 원본 해상도 그대로 사용)
+async function drawCell(x, k, cx, cy, cw, ch, opt, thumbs, style) {
+  let bmp = null; if (store.has(k)) { try { bmp = await bitmapOf(k, thumbs); } catch (e) {} }
+  if (bmp) {
+    const s = Math.max(cw / bmp.width, ch / bmp.height), sw = cw / s, sh = ch / s;
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, cx, cy, cw, ch);
+    bmp.close && bmp.close();
+  } else { x.fillStyle = '#f0ece8'; x.fillRect(cx, cy, cw, ch); }
+  if (!opt.nums) return;
+  const d = parseKey(k), w = d.getDay(), u = Math.min(cw, ch);
+  const fs = style === 'grid' ? cw * 0.15 : u * 0.17, p = style === 'grid' ? cw * 0.06 : u * 0.06;
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  const ink = () => { if (bmp) { x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.25; x.fillStyle = '#fff'; } else x.fillStyle = wdColor(w); };
+  x.font = `700 ${fs}px ${FONT}`; ink(); x.fillText(String(d.getDate()), cx + p, cy + p + fs * 0.8);
+  if (style === 'grid') { x.font = `600 ${fs * 0.45}px ${FONT}`; ink(); x.fillText(WD[w] + '요일', cx + p, cy + ch - p); }
+  x.shadowColor = 'transparent'; x.shadowBlur = 0;
+}
+// N×N 배치: 그 달의 날짜를 N×N칸씩 이어서 한 쪽에. 칸은 화면과 같은 3:4 비율
+async function renderGrid(pg, N, W, H, opt, thumbs) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  const sh = Math.min(W, H), mg = sh * 0.045, th = opt.title ? sh * 0.12 : 0, gap = opt.gap ? sh * 0.006 : 0;
+  const aw = W - 2 * mg, ah = H - 2 * mg - th;
+  let cw = (aw - (N - 1) * gap) / N, ch = cw * 4 / 3;
+  if (ch * N + (N - 1) * gap > ah) { ch = (ah - (N - 1) * gap) / N; cw = ch * 3 / 4; }
+  const gw = N * cw + (N - 1) * gap, ox = mg + (aw - gw) / 2, oy = mg + th;
+  if (opt.title) drawTitle(x, pg.y, pg.m, ox, mg, th, pg.n > 1 ? `${pg.p + 1} / ${pg.n}` : '', ox + gw);
+  const days = monthModel(new Date(pg.y, pg.m, 1)).days.slice(pg.p * N * N, (pg.p + 1) * N * N);
+  for (let i = 0; i < days.length; i++) await drawCell(x, days[i], ox + (i % N) * (cw + gap), oy + Math.floor(i / N) * (ch + gap), cw, ch, opt, thumbs, 'grid');
+  return c;
+}
+function pagesFor(y, m, lay) {
+  if (lay === 7) return [{ y, m, p: 0, n: 1 }];
+  const n = Math.ceil(new Date(y, m + 1, 0).getDate() / (lay * lay));
+  return Array.from({ length: n }, (_, p) => ({ y, m, p, n }));
+}
+function allPages() { const y = cur.getFullYear(); return (xYear ? [...Array(12).keys()] : [cur.getMonth()]).flatMap(m => pagesFor(y, m, xLay)); }
+const renderAny = (pg, W, H, opt, thumbs) => xLay === 7 ? renderPage(pg.y, pg.m, W, H, opt, thumbs) : renderGrid(pg, xLay, W, H, opt, thumbs);
 async function bitmapOf(k, thumb) { const b = await store.blob(k, thumb); return b ? createImageBitmap(b) : null; }
 async function renderPage(y, m, W, H, opt, thumbs) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -315,35 +370,13 @@ async function renderPage(y, m, W, H, opt, thumbs) {
   const M = monthModel(new Date(y, m, 1)), sh = Math.min(W, H);
   const mg = sh * 0.045, th = opt.title ? sh * 0.12 : 0, hh = sh * 0.04, gap = opt.gap ? sh * 0.005 : 0;
   const cw = (W - 2 * mg - 6 * gap) / 7, ch = (H - 2 * mg - th - hh - (M.weeks - 1) * gap) / M.weeks;
-  const F = '-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
-  const col = w => w === 0 ? '#e0402b' : w === 6 ? '#2f6fd6' : '#1b1918';
   x.textBaseline = 'alphabetic';
-  if (opt.title) {
-    const base = mg + th * 0.8; x.fillStyle = '#1b1918'; x.font = `800 ${th * 0.8}px ${F}`; x.fillText(String(m + 1), mg, base);
-    const nx = mg + x.measureText(String(m + 1)).width + th * 0.18;
-    x.font = `700 ${th * 0.2}px ${F}`; x.fillText(EN[m], nx, base - th * 0.3);
-    x.font = `400 ${th * 0.17}px ${F}`; x.fillStyle = '#8a837e'; x.fillText(String(y), nx, base - th * 0.04);
-  }
-  x.textAlign = 'center'; x.font = `700 ${hh * 0.48}px ${F}`;
-  for (let i = 0; i < 7; i++) { const w = (S.fw + i) % 7; x.fillStyle = col(w); x.fillText(WD[w], mg + i * (cw + gap) + cw / 2, mg + th + hh * 0.66); }
-  x.textAlign = 'left';
+  if (opt.title) drawTitle(x, y, m, mg, mg, th, '', W - mg);
+  x.textAlign = 'center'; x.font = `700 ${hh * 0.48}px ${FONT}`;
+  for (let i = 0; i < 7; i++) { const w = (S.fw + i) % 7; x.fillStyle = wdColor(w); x.fillText(WD[w], mg + i * (cw + gap) + cw / 2, mg + th + hh * 0.66); }
   for (let i = 0; i < M.cells.length; i++) {
     const k = M.cells[i]; if (!k) continue;
-    const cx = mg + (i % 7) * (cw + gap), cy = mg + th + hh + Math.floor(i / 7) * (ch + gap);
-    let bmp = null; if (store.has(k)) { try { bmp = await bitmapOf(k, thumbs); } catch (e) {} }
-    if (bmp) {
-      const s = Math.max(cw / bmp.width, ch / bmp.height), sw = cw / s, sh2 = ch / s;
-      x.imageSmoothingQuality = 'high';
-      x.drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh2) / 2, sw, sh2, cx, cy, cw, ch);
-      bmp.close && bmp.close();
-    } else { x.fillStyle = '#f0ece8'; x.fillRect(cx, cy, cw, ch); }
-    if (opt.nums) {
-      const fs = Math.min(cw, ch) * 0.17, p = Math.min(cw, ch) * 0.06, d = parseKey(k);
-      x.font = `700 ${fs}px ${F}`;
-      if (bmp) { x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.25; x.fillStyle = '#fff'; } else x.fillStyle = col(d.getDay());
-      x.fillText(String(d.getDate()), cx + p, cy + p + fs * 0.8);
-      x.shadowColor = 'transparent'; x.shadowBlur = 0;
-    }
+    await drawCell(x, k, mg + (i % 7) * (cw + gap), mg + th + hh + Math.floor(i / 7) * (ch + gap), cw, ch, opt, thumbs, 'month');
   }
   return c;
 }
@@ -353,45 +386,48 @@ const freeCanvas = c => { c.width = c.height = 0; };
 let pvJob = 0;
 async function preview() {
   const job = ++pvJob, P = pagePx(S.paper, 72), scale = 640 / Math.max(P.W, P.H);
-  const c = await renderPage(cur.getFullYear(), cur.getMonth(), Math.round(P.W * scale * 1.5), Math.round(P.H * scale * 1.5), S, true);
+  const c = await renderAny(allPages()[0], Math.round(P.W * scale * 1.5), Math.round(P.H * scale * 1.5), S, true);
   if (job !== pvJob) return;
   const pv = $('#pv'); pv.width = c.width; pv.height = c.height; pv.getContext('2d').drawImage(c, 0, 0); freeCanvas(c);
 }
-$('#bExp').onclick = () => { syncExp(); $('#dExp').showModal(); preview(); };
+// 4·5·6열 배치는 세로 비율(3:4)이라 가로 용지면 세로로 바꿔 줌
+function setLay(v) { xLay = v; if (v !== 7 && PAPERS[S.paper][0] > PAPERS[S.paper][1]) { S.paper = S.paper.replace('l', 'p'); saveS(); } }
+$('#bExp').onclick = () => { setLay(S.mode); syncExp(); $('#dExp').showModal(); preview(); };
 const segPick = (id, fn) => { $(id).onclick = e => { const b = e.target.closest('button'); if (b) { fn(b.dataset.v); saveS(); syncExp(); preview(); } }; };
 segPick('#xDpi', v => S.dpi = +v);
 segPick('#xFmt', v => S.fmt = v);
 segPick('#xRange', v => xYear = v === 'y');
+segPick('#xLay', v => setLay(+v));
 $('#xPaper').onchange = e => { S.paper = e.target.value; saveS(); syncExp(); preview(); };
 for (const [id, f] of [['#xTitle', 'title'], ['#xNums', 'nums'], ['#xGap', 'gap']]) $(id).onchange = e => { S[f] = e.target.checked; saveS(); preview(); };
 
 $('#xGo').onclick = async () => {
-  const btn = $('#xGo'), P = pagePx(S.paper, S.dpi), y = cur.getFullYear();
-  const months = xYear ? [...Array(12).keys()] : [cur.getMonth()];
-  const label = m => `PhotoCalendar-${y}-${pad(m + 1)}`;
+  const btn = $('#xGo'), P = pagePx(S.paper, S.dpi), y = cur.getFullYear(), pages = allPages();
+  const suf = xLay === 7 ? '' : `-${xLay}x${xLay}`;
+  const nm = pg => `PhotoCalendar-${y}-${pad(pg.m + 1)}${suf}` + (pg.n > 1 ? `-${pg.p + 1}` : '');
   btn.disabled = true;
   try {
     let name, out;
     if (S.fmt === 'pdf') {
-      const jsPDF = await lib.pdf(), [wmm, hmm] = P.mm;
-      const doc = new jsPDF({ orientation: wmm > hmm ? 'landscape' : 'portrait', unit: 'mm', format: [wmm, hmm], compress: true });
-      for (let i = 0; i < months.length; i++) {
-        btn.textContent = `${i + 1} / ${months.length} 만드는 중…`;
-        const c = await renderPage(y, months[i], P.W, P.H, S, false);
+      const jsPDF = await lib.pdf(), [wmm, hmm] = P.mm, ori = wmm > hmm ? 'landscape' : 'portrait';
+      const doc = new jsPDF({ orientation: ori, unit: 'mm', format: [wmm, hmm], compress: true });
+      for (let i = 0; i < pages.length; i++) {
+        btn.textContent = `${i + 1} / ${pages.length} 만드는 중…`;
+        const c = await renderAny(pages[i], P.W, P.H, S, false);
         const b = await toBlob(c, 'image/jpeg', 0.93); freeCanvas(c);
-        if (i) doc.addPage([wmm, hmm], wmm > hmm ? 'landscape' : 'portrait');
+        if (i) doc.addPage([wmm, hmm], ori);
         doc.addImage(new Uint8Array(await b.arrayBuffer()), 'JPEG', 0, 0, wmm, hmm, undefined, 'NONE');
       }
-      out = doc.output('blob'); name = (xYear ? `PhotoCalendar-${y}` : label(months[0])) + '.pdf';
+      out = doc.output('blob'); name = (xYear ? `PhotoCalendar-${y}${suf}` : `PhotoCalendar-${y}-${pad(pages[0].m + 1)}${suf}`) + '.pdf';
     } else {
       const type = S.fmt === 'png' ? 'image/png' : 'image/jpeg', files = [];
-      for (let i = 0; i < months.length; i++) {
-        btn.textContent = `${i + 1} / ${months.length} 만드는 중…`;
-        const c = await renderPage(y, months[i], P.W, P.H, S, false);
-        files.push([label(months[i]) + '.' + S.fmt, await toBlob(c, type, 0.95)]); freeCanvas(c);
+      for (let i = 0; i < pages.length; i++) {
+        btn.textContent = `${i + 1} / ${pages.length} 만드는 중…`;
+        const c = await renderAny(pages[i], P.W, P.H, S, false);
+        files.push([nm(pages[i]) + '.' + S.fmt, await toBlob(c, type, 0.95)]); freeCanvas(c);
       }
       if (files.length === 1) [name, out] = files[0];
-      else { const Z = await lib.zip(), z = new Z(); files.forEach(([n, b]) => z.file(n, b)); out = await z.generateAsync({ type: 'blob', compression: 'STORE' }); name = `PhotoCalendar-${y}-${S.fmt.toUpperCase()}.zip`; }
+      else { const Z = await lib.zip(), z = new Z(); files.forEach(([n, b]) => z.file(n, b)); out = await z.generateAsync({ type: 'blob', compression: 'STORE' }); name = (xYear ? `PhotoCalendar-${y}` : `PhotoCalendar-${y}-${pad(pages[0].m + 1)}`) + `${suf}-${S.fmt.toUpperCase()}.zip`; }
     }
     saveFile(name, out);
   } catch (e) { toast('내보내기 실패: ' + (e.message || e), 4000); }
