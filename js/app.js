@@ -100,7 +100,7 @@ function render() {
   cal.innerHTML = list.map(k => {
     if (!k) return '<div class="blank"></div>';
     const d = parseKey(k), w = d.getDay();
-    return `<button class="cell w${w}${k === today ? ' today' : ''}" data-k="${k}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일"><img alt=""><b>${d.getDate()}</b>${month ? '' : `<i>${WD[w]}요일</i>`}</button>`;
+    return `<button class="cell w${w}${k === today ? ' today' : ''}" data-k="${k}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일"><img alt=""><b>${d.getDate()}</b>${month ? '' : `<i>${WD[w]}</i>`}</button>`;
   }).join('');
   for (const el of cal.querySelectorAll('.cell')) {
     const k = el.dataset.k; if (!store.has(k)) continue;
@@ -378,7 +378,7 @@ async function drawCell(x, k, cx, cy, cw, ch, opt, thumbs, style) {
   x.textAlign = 'left'; x.textBaseline = 'alphabetic';
   const ink = () => { if (bmp) { x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = fs * 0.25; x.fillStyle = '#fff'; } else x.fillStyle = wdColor(w); };
   x.font = `700 ${fs}px ${FONT}`; ink(); x.fillText(String(d.getDate()), cx + p, cy + p + fs * 0.8);
-  if (style === 'grid') { x.font = `600 ${fs * 0.45}px ${FONT}`; ink(); x.fillText(WD[w] + '요일', cx + p, cy + ch - p); }
+  if (style === 'grid') { x.font = `600 ${fs * 0.45}px ${FONT}`; ink(); x.fillText(WD[w], cx + p, cy + ch - p); }
   x.shadowColor = 'transparent'; x.shadowBlur = 0;
 }
 // N×N 배치: 그 달의 날짜를 N×N칸씩 이어서 한 쪽에. 칸은 화면과 같은 3:4 비율
