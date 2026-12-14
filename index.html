@@ -97,6 +97,15 @@
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <input type="file" id="fLib" accept="image/*" hidden>
 <input type="file" id="fBulk" accept="image/*,.zip,application/zip" multiple hidden>
+<dialog id="dMis">
+  <div class="dh"><span></span><h2>날짜가 달라요</h2><button class="r" data-close>취소</button></div>
+  <div class="body">
+    <p style="margin:0 0 6px;font-weight:700" id="mText"></p>
+    <p class="note" style="margin:0 0 16px">어느 날짜에 넣을까요?</p>
+    <div class="acts"><button class="btn pri" id="mHere"></button><button class="btn" id="mShot"></button></div>
+    <p class="note" id="mNote"></p>
+  </div>
+</dialog>
 <dialog id="dAsk">
   <div class="dh"><span></span><h2 id="aTitle">날짜 정하기</h2><button class="r" data-close>그만</button></div>
   <div class="body">

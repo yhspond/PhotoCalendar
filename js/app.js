@@ -184,9 +184,35 @@ $('#dDel').onclick = async () => {
   if (!delArm) { delArm = 1; $('#dDel').textContent = '정말?'; setTimeout(() => { delArm = 0; $('#dDel').textContent = '삭제'; }, 3000); return; }
   try { await store.del(dayKey); toast('삭제했어요'); render(); showDayPhoto(); } catch (e) { toast('삭제하지 못했어요'); }
 };
+// 고른 날짜와 사진을 찍은 날짜가 다르면 어디에 넣을지 물어보기
+const dayLabel = (k, ref) => { const d = parseKey(k); return (ref && ref.slice(0, 4) !== k.slice(0, 4) ? `${d.getFullYear()}년 ` : '') + `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+function askMismatch(k, shot) {
+  return new Promise(res => {
+    const d = $('#dMis'); let done = false;
+    const fin = v => { if (done) return; done = true; d.onclose = null; if (d.open) d.close(); res(v); };
+    $('#mText').textContent = `이 사진은 ${dayLabel(shot, k)}에 찍은 사진이에요.`;
+    $('#mHere').textContent = `${dayLabel(k, shot)}에 넣기 (고른 날짜)`;
+    $('#mShot').textContent = `${dayLabel(shot, k)}에 넣기 (찍은 날짜)`;
+    $('#mNote').textContent = store.has(shot) ? `${dayLabel(shot, k)}에는 이미 사진이 있어서, 그쪽에 넣으면 바뀌어요.` : '';
+    $('#mHere').onclick = () => fin('here'); $('#mShot').onclick = () => fin('shot');
+    d.onclose = () => fin('cancel');
+    d.showModal();
+  });
+}
 async function onPicked(input) {
   const f = input.files && input.files[0]; input.value = ''; if (!f || !dayKey) return;
-  const k = dayKey, btns = [$('#dCam'), $('#dLib')];
+  let k = dayKey;
+  let shot = null; try { shot = await shotDate(await lib.exif(), f); } catch (e) {}
+  if (shot && shot !== k) {
+    const c = await askMismatch(k, shot);
+    if (c === 'cancel') return;
+    if (c === 'shot') {
+      k = dayKey = shot; const d = parseKey(k);
+      $('#dTitle').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`;
+      cur = new Date(d.getFullYear(), d.getMonth(), 1); render();
+    }
+  }
+  const btns = [$('#dCam'), $('#dLib')];
   btns.forEach(b => b.disabled = true);
   const el = cal.querySelector(`[data-k="${k}"]`); if (el) el.classList.add('busy');
   $('#dEmpty').hidden = true; $('#dImg').hidden = false; $('#dImg').src = URL.createObjectURL(f);

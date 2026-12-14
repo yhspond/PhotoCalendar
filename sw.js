@@ -1,5 +1,5 @@
 // 오프라인 캐시: 앱 파일만 기기에 보관. 같은 주소(앱 자신)의 파일만 다루고, 사진은 IndexedDB에 따로 있음.
-const VERSION = 'photocal-v4';
+const VERSION = 'photocal-v5';
 const CORE = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
