@@ -62,7 +62,7 @@ dialog::backdrop{background:#0008}
 .grp h3{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--mute)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border:0}
-.row select,.row input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);max-width:60%}
+.row select,.row input[type=time],.row input[type=date]{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);max-width:60%}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .sw{appearance:none;width:51px;height:31px;border-radius:16px;background:var(--line);position:relative;transition:background .2s;flex:none}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}

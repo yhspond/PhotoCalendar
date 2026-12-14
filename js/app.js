@@ -198,6 +198,44 @@ $('#fCam').onchange = e => onPicked(e.target);
 $('#fLib').onchange = e => onPicked(e.target);
 
 /* ============ 여러 장 넣기 / 백업 ============ */
+// 사진 속 촬영 정보(EXIF)에서 찍은 날짜 읽기
+async function shotDate(ex, f) {
+  try {
+    const t = await ex.parse(f, { tiff: true, exif: true, xmp: true, silentErrors: true });
+    if (!t) return null;
+    for (const v of [t.DateTimeOriginal, t.CreateDate, t.DateTimeDigitized, t.DateCreated, t.ModifyDate]) {
+      if (v instanceof Date && !isNaN(v)) return keyOf(v);
+      const m = typeof v === 'string' && v.match(/^(\d{4})[:-](\d{2})[:-](\d{2})/);
+      if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    }
+  } catch (e) {}
+  return null;
+}
+// 날짜를 못 읽은 사진: 한 장씩 보여 주고 날짜를 직접 정해서 넣기
+let askQ = [], askURL = null;
+function firstEmptyDay() { const M = monthModel(cur); return M.days.find(k => !store.has(k)) || keyOf(new Date()); }
+function askDates(files) { askQ = files.slice(); askNext(); }
+function askNext() {
+  if (askURL) { URL.revokeObjectURL(askURL); askURL = null; }
+  if (!askQ.length) { $('#dAsk').close(); return; }
+  const f = askQ[0];
+  $('#aTitle').textContent = `날짜 정하기 (${askQ.length}장 남음)`;
+  askURL = URL.createObjectURL(f); $('#aImg').src = askURL;
+  $('#aDate').value = firstEmptyDay(); aDateNote();
+  if (!$('#dAsk').open) $('#dAsk').showModal();
+}
+function aDateNote() { const v = $('#aDate').value; $('#aNote').textContent = v && store.has(v) ? '이 날짜에는 이미 사진이 있어요. 넣으면 바뀌어요.' : ''; }
+$('#aDate').oninput = aDateNote;
+$('#aSkip').onclick = () => { askQ.shift(); askNext(); };
+$('#aPut').onclick = async () => {
+  const k = $('#aDate').value; if (!KEY_RE.test(k)) { toast('날짜를 골라 주세요'); return; }
+  const btn = $('#aPut'); btn.disabled = true;
+  try { await savePhoto(k, askQ[0]); const d = parseKey(k); cur = new Date(d.getFullYear(), d.getMonth(), 1); render(); toast(`${d.getMonth() + 1}월 ${d.getDate()}일에 넣었어요`, 1500); askQ.shift(); askNext(); }
+  catch (e) { toast('저장하지 못했어요: ' + (e.message || e)); }
+  finally { btn.disabled = false; }
+};
+$('#dAsk').addEventListener('close', () => { askQ = []; if (askURL) { URL.revokeObjectURL(askURL); askURL = null; } });
+
 $('#sBulk').onclick = () => $('#fBulk').click();
 $('#fBulk').onchange = async e => {
   let files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
@@ -213,20 +251,21 @@ $('#fBulk').onchange = async e => {
     }
     files = out;
     let ex = null; try { ex = await lib.exif(); } catch (err) {}
-    let added = 0, skipped = 0, nodate = 0;
+    let added = 0, skipped = 0, failed = 0; const undated = [];
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       toast(`${i + 1} / ${files.length} 넣는 중…`, 60000);
       let k = null;
       const m = f.name.match(/(\d{4})-(\d{2})-(\d{2})/); // 백업 파일 이름
       if (m) k = `${m[1]}-${m[2]}-${m[3]}`;
-      if (!k && ex) { try { const t = await ex.parse(f, ['DateTimeOriginal', 'CreateDate']); const d = t && (t.DateTimeOriginal || t.CreateDate); if (d instanceof Date && !isNaN(d)) k = keyOf(d); } catch (err) {} }
-      if (!k) { nodate++; continue; }
+      if (!k && ex) k = await shotDate(ex, f);
+      if (!k) { undated.push(f); continue; }
       if (store.has(k)) { skipped++; continue; }
-      try { await savePhoto(k, f); added++; } catch (err) { nodate++; }
+      try { await savePhoto(k, f); added++; } catch (err) { failed++; }
     }
     render();
-    toast(`${added}장 추가` + (skipped ? ` · 이미 사진 있는 날 ${skipped}장 건너뜀` : '') + (nodate ? ` · 날짜 확인 불가 ${nodate}장` : ''), 5000);
+    toast(`${added}장 추가` + (skipped ? ` · 이미 사진 있는 날 ${skipped}장 건너뜀` : '') + (failed ? ` · 저장 실패 ${failed}장` : '') + (undated.length ? ` · 날짜를 못 읽은 ${undated.length}장은 직접 정해 주세요` : ''), 5000);
+    if (undated.length) askDates(undated);
   } catch (err) { toast('불러오지 못했어요: ' + (err.message || err), 4000); }
 };
 
