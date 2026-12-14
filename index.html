@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>포토달력</title>
+<meta name="description" content="매일 한 장씩 사진으로 채우는 월 달력. 고해상도로 내보내 앨범으로 인쇄.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141313" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="포토달력">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="r1">
+    <button class="ib" id="bSet" aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <div class="nav">
+      <button class="ib" id="bPrev" aria-label="이전 달"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button id="ttl" aria-label="이번 달로">포토달력</button>
+      <button class="ib" id="bNext" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+    <button class="ib" id="bExp" aria-label="앨범용 내보내기"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+  </div>
+  <div class="r2">
+    <div id="prog"></div>
+    <div class="seg" id="modes" role="group" aria-label="한 화면에 보기"></div>
+  </div>
+</header>
+<button id="banner" hidden>오늘 사진이 아직 없어요 <span>지금 남기기</span></button>
+<div id="wk"></div>
+<main id="cal" class="month"></main>
+<button id="fab" aria-label="오늘 사진 등록"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+
+<dialog id="dDay">
+  <div class="dh"><button class="l" data-close>닫기</button><h2 id="dTitle"></h2><button class="r" id="dDel">삭제</button></div>
+  <div class="body">
+    <div class="photo"><img id="dImg" alt="" hidden><p id="dEmpty">아직 사진이 없어요<br>아래에서 오늘의 한 장을 골라주세요</p></div>
+    <div class="acts">
+      <button class="btn pri" id="dCam"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg><span>카메라로 찍기</span></button>
+      <button class="btn" id="dLib"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>앨범에서 선택</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dExp">
+  <div class="dh"><button class="l" data-close>닫기</button><h2>앨범용 내보내기</h2><span></span></div>
+  <div class="body">
+    <div id="pvWrap"><canvas id="pv" width="10" height="10"></canvas></div>
+    <div class="grp"><h3>범위</h3><div class="seg full" id="xRange"><button data-v="m" aria-pressed="true">이번 달</button><button data-v="y" aria-pressed="false" id="xYear">올해 전체</button></div></div>
+    <div class="grp"><h3>용지 · 해상도</h3>
+      <div class="row"><span>용지</span><select id="xPaper"></select></div>
+      <div class="row"><span>해상도</span><div class="seg" id="xDpi"><button data-v="200">200</button><button data-v="300">300</button><button data-v="400">400</button></div></div>
+      <div class="row"><span>출력 크기</span><span id="xPx"></span></div>
+      <p class="note" id="xNote"></p>
+    </div>
+    <div class="grp"><h3>파일 형식</h3><div class="seg full" id="xFmt"><button data-v="jpg">JPG</button><button data-v="png">PNG</button><button data-v="pdf">PDF</button></div><p class="note" id="xFmtNote"></p></div>
+    <div class="grp"><h3>디자인</h3>
+      <label class="row"><span>제목 (월 · 연도)</span><input type="checkbox" class="sw" id="xTitle"></label>
+      <label class="row"><span>날짜 숫자</span><input type="checkbox" class="sw" id="xNums"></label>
+      <label class="row"><span>사진 사이 여백</span><input type="checkbox" class="sw" id="xGap"></label>
+    </div>
+    <button class="btn pri" id="xGo" style="width:100%">내보내기</button>
+  </div>
+</dialog>
+
+<dialog id="dSet">
+  <div class="dh"><span></span><h2>설정</h2><button class="r" data-close>완료</button></div>
+  <div class="body">
+    <div class="grp"><h3>매일 사진 알림</h3>
+      <div class="row"><span>알림 시간</span><input type="time" id="sTime"></div>
+      <button class="btn" id="sIcs" style="width:100%;margin-top:10px">아이폰 캘린더에 매일 알림 추가</button>
+      <p class="note">받은 .ics 파일을 열고 '모두 추가'를 누르면 매일 정해진 시간에 캘린더 알림이 와요. 웹앱은 서버 없이 직접 알림을 보낼 수 없어서 캘린더 알림을 써요. 나중에 아이폰 앱 버전에서는 진짜 앱 알림으로 바뀌어요.</p>
+    </div>
+    <div class="grp"><h3>달력</h3>
+      <div class="row"><span>한 주의 시작</span><select id="sFw"><option value="0">일요일</option><option value="1">월요일</option></select></div>
+    </div>
+    <div class="grp"><h3>사진</h3>
+      <button class="btn" id="sBulk" style="width:100%">여러 장 한 번에 넣기 (찍은 날짜로 자동 배치)</button>
+      <button class="btn" id="sBackup" style="width:100%;margin-top:10px">전체 사진 백업 (zip)</button>
+      <p class="note">사진은 이 아이폰 브라우저 안에만 저장돼요. 다른 기기에서는 보이지 않고, Safari 방문 기록·웹사이트 데이터를 지우면 사진도 지워져요. 가끔 백업 zip을 받아 두세요. 백업은 '여러 장 한 번에 넣기'로 그대로 되살릴 수 있고, 나중에 앱으로 옮길 때도 써요.</p>
+    </div>
+    <div class="grp"><h3>정보</h3>
+      <div class="row"><span>저장 위치</span><span id="sWhere" style="text-align:right;font-size:14px;color:var(--mute)"></span></div>
+      <div class="row"><span>등록된 사진</span><span id="sCount"></span></div>
+    </div>
+  </div>
+</dialog>
+
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fLib" accept="image/*" hidden>
+<input type="file" id="fBulk" accept="image/*,.zip,application/zip" multiple hidden>
+<dialog id="dReady">
+  <div class="dh"><span></span><h2>파일 준비 완료</h2><button class="r" data-close>닫기</button></div>
+  <div class="body">
+    <p style="margin:0 0 4px;font-weight:700;overflow-wrap:anywhere" id="rName"></p>
+    <p class="note" style="margin:0 0 16px" id="rSize"></p>
+    <div class="acts">
+      <button class="btn pri" id="rShare">공유 / 저장</button>
+      <button class="btn" id="rDown">다운로드</button>
+    </div>
+    <p class="note" id="rHint"></p>
+  </div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
