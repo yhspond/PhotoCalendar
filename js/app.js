@@ -13,7 +13,7 @@ const PAPERS = { a4l: [297, 210, 'A4 가로'], a4p: [210, 297, 'A4 세로'], a3l
 const MAXPX = 16000000; // 아이폰 Safari 캔버스 한도(약 1,670만 픽셀) 안쪽
 const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-const DEF = { mode: 7, fw: 0, time: '20:00', paper: 'a4l', dpi: 300, fmt: 'jpg', title: true, nums: true, gap: true };
+const DEF = { mode: 7, fw: 0, time: '20:00', paper: 'a4l', dpi: 300, fmt: 'jpg', title: true, nums: true, gap: true, toPhotos: true };
 let S = { ...DEF };
 try { S = { ...DEF, ...JSON.parse(localStorage.getItem('pc.settings') || '{}') }; } catch (e) {}
 if (![7, 4, 5, 6].includes(S.mode)) S.mode = 4; // 예전 1·2·3열 설정 정리
@@ -200,7 +200,7 @@ function askMismatch(k, shot) {
   });
 }
 async function onPicked(input) {
-  const f = input.files && input.files[0]; input.value = ''; if (!f || !dayKey) return;
+  const f = input.files && input.files[0], fromCam = input.id === 'fCam'; input.value = ''; if (!f || !dayKey) return;
   let k = dayKey;
   let shot = null; try { shot = await shotDate(await lib.exif(), f); } catch (e) {}
   if (shot && shot !== k) {
@@ -216,7 +216,12 @@ async function onPicked(input) {
   btns.forEach(b => b.disabled = true);
   const el = cal.querySelector(`[data-k="${k}"]`); if (el) el.classList.add('busy');
   $('#dEmpty').hidden = true; $('#dImg').hidden = false; $('#dImg').src = URL.createObjectURL(f);
-  try { await savePhoto(k, f); render(); toast('저장했어요'); if (k === dayKey) showDayPhoto(); }
+  try {
+    await savePhoto(k, f); render(); toast('저장했어요'); if (k === dayKey) showDayPhoto();
+    // 카메라로 찍은 사진은 사진 앱에도 남길 수 있게 저장 창 띄우기 (웹앱은 사진 앱에 직접 저장할 수 없음)
+    if (fromCam && S.toPhotos) saveFile(`PhotoCalendar-${k}.jpg`, f, { keep: true, title: '사진 앱에도 저장',
+      hint: "'공유 / 저장'을 누른 뒤 '이미지 저장'을 고르면 사진 앱에 들어가요. 필요 없으면 닫기를 누르세요." });
+  }
   catch (e) { toast('저장하지 못했어요: ' + (e.message || e)); render(); if (k === dayKey) showDayPhoto(); }
   finally { btns.forEach(b => b.disabled = false); }
 }
@@ -312,7 +317,7 @@ $('#sBackup').onclick = async () => {
    나중에 Capacitor 앱에서는 이 함수만 @capacitor/filesystem + @capacitor/share로 바꾸면 됨 */
 const MIME = { jpg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf', zip: 'application/zip', ics: 'text/calendar' };
 let ready = null;
-function saveFile(name, data) {
+function saveFile(name, data, opt = {}) {
   const ext = name.split('.').pop().toLowerCase();
   const file = new File([data], name, { type: MIME[ext] || 'application/octet-stream' });
   ready = file;
@@ -320,10 +325,11 @@ function saveFile(name, data) {
   $('#rSize').textContent = (file.size / 1048576).toFixed(file.size > 1048576 ? 1 : 2) + ' MB';
   const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
   $('#rShare').hidden = !canShare;
-  $('#rHint').textContent = ext === 'ics' ? "'공유/저장'에서 캘린더를 고르거나, '다운로드' 후 열면 캘린더에 추가돼요."
+  $('#rTitle').textContent = opt.title || '파일 준비 완료';
+  $('#rHint').textContent = opt.hint && canShare ? opt.hint : ext === 'ics' ? "'공유/저장'에서 캘린더를 고르거나, '다운로드' 후 열면 캘린더에 추가돼요."
     : canShare ? "'공유/저장'을 누르면 사진 앱 저장, 파일 앱 저장, AirDrop, 인쇄를 고를 수 있어요." : '';
-  for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'dReady') d.close();
-  $('#dReady').showModal();
+  if (!opt.keep) for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'dReady') d.close();
+  if (!$('#dReady').open) $('#dReady').showModal();
 }
 $('#rShare').onclick = async () => {
   if (!ready) return;
@@ -339,12 +345,13 @@ $('#dReady').addEventListener('close', () => { ready = null; });
 
 /* ============ 설정 ============ */
 $('#bSet').onclick = () => {
-  $('#sTime').value = S.time; $('#sFw').value = String(S.fw);
+  $('#sTime').value = S.time; $('#sFw').value = String(S.fw); $('#sToPhotos').checked = S.toPhotos;
   $('#sWhere').textContent = store.name; $('#sCount').textContent = store.count() + '장';
   $('#dSet').showModal();
 };
 $('#sTime').onchange = e => { if (e.target.value) { S.time = e.target.value; saveS(); } };
 $('#sFw').onchange = e => { S.fw = +e.target.value; saveS(); render(); };
+$('#sToPhotos').onchange = e => { S.toPhotos = e.target.checked; saveS(); };
 $('#sIcs').onclick = async () => {
   const [h, mi] = S.time.split(':'), t = new Date(), now = new Date();
   const ds = `${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}`;

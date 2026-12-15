@@ -83,6 +83,7 @@
       <div class="row"><span>한 주의 시작</span><select id="sFw"><option value="0">일요일</option><option value="1">월요일</option></select></div>
     </div>
     <div class="grp"><h3>사진</h3>
+      <label class="row" style="margin-bottom:10px"><span>카메라로 찍은 사진을 사진 앱에도 저장</span><input type="checkbox" class="sw" id="sToPhotos"></label>
       <button class="btn" id="sBulk" style="width:100%">여러 장 한 번에 넣기 (찍은 날짜로 자동 배치)</button>
       <button class="btn" id="sBackup" style="width:100%;margin-top:10px">전체 사진 백업 (zip)</button>
       <p class="note">사진은 이 아이폰 브라우저 안에만 저장돼요. 다른 기기에서는 보이지 않고, Safari 방문 기록·웹사이트 데이터를 지우면 사진도 지워져요. 가끔 백업 zip을 받아 두세요. 백업은 '여러 장 한 번에 넣기'로 그대로 되살릴 수 있고, 나중에 앱으로 옮길 때도 써요.</p>
@@ -117,7 +118,7 @@
   </div>
 </dialog>
 <dialog id="dReady">
-  <div class="dh"><span></span><h2>파일 준비 완료</h2><button class="r" data-close>닫기</button></div>
+  <div class="dh"><span></span><h2 id="rTitle">파일 준비 완료</h2><button class="r" data-close>닫기</button></div>
   <div class="body">
     <p style="margin:0 0 4px;font-weight:700;overflow-wrap:anywhere" id="rName"></p>
     <p class="note" style="margin:0 0 16px" id="rSize"></p>
