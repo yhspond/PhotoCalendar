@@ -158,7 +158,7 @@ async function openDay(k) {
   dayKey = k; delArm = 0;
   const d = parseKey(k);
   $('#dTitle').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`;
-  $('#dDel').textContent = '삭제';
+  $('#dDel').classList.remove('arm');
   $('#dDay').showModal();
   await showDayPhoto();
 }
@@ -181,7 +181,7 @@ async function showDayPhoto() {
 $('#dCam').onclick = () => $('#fCam').click();
 $('#dLib').onclick = () => $('#fLib').click();
 $('#dDel').onclick = async () => {
-  if (!delArm) { delArm = 1; $('#dDel').textContent = '정말?'; setTimeout(() => { delArm = 0; $('#dDel').textContent = '삭제'; }, 3000); return; }
+  if (!delArm) { delArm = 1; $('#dDel').classList.add('arm'); setTimeout(() => { delArm = 0; $('#dDel').classList.remove('arm'); }, 3000); return; }
   try { await store.del(dayKey); toast('삭제했어요'); render(); showDayPhoto(); } catch (e) { toast('삭제하지 못했어요'); }
 };
 // 고른 날짜와 사진을 찍은 날짜가 다르면 어디에 넣을지 물어보기

@@ -39,7 +39,7 @@
 <button id="fab" aria-label="오늘 사진 등록"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg></button>
 
 <dialog id="dDay">
-  <div class="dh"><button class="l" data-close>닫기</button><h2 id="dTitle"></h2><button class="r" id="dDel">삭제</button></div>
+  <div class="dh"><button class="xb" data-close aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="dTitle"></h2><button class="xb del" id="dDel" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg><span>삭제</span></button></div>
   <div class="body">
     <div class="photo"><img id="dImg" alt="" hidden><p id="dEmpty">아직 사진이 없어요<br>아래에서 오늘의 한 장을 골라주세요</p></div>
     <div class="acts">
@@ -50,7 +50,7 @@
 </dialog>
 
 <dialog id="dExp">
-  <div class="dh"><button class="l" data-close>닫기</button><h2>앨범용 내보내기</h2><span></span></div>
+  <div class="dh"><button class="xb" data-close aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>앨범용 내보내기</h2><span></span></div>
   <div class="body">
     <div id="pvWrap"><canvas id="pv" width="10" height="10"></canvas></div>
     <div class="grp"><h3>범위</h3><div class="seg full" id="xRange"><button data-v="m" aria-pressed="true">이번 달</button><button data-v="y" aria-pressed="false" id="xYear">올해 전체</button></div></div>
@@ -72,7 +72,7 @@
 </dialog>
 
 <dialog id="dSet">
-  <div class="dh"><span></span><h2>설정</h2><button class="r" data-close>완료</button></div>
+  <div class="dh"><button class="xb" data-close aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>설정</h2><span></span></div>
   <div class="body">
     <div class="grp"><h3>매일 사진 알림</h3>
       <div class="row"><span>알림 시간</span><input type="time" id="sTime"></div>
@@ -99,7 +99,7 @@
 <input type="file" id="fLib" accept="image/*" hidden>
 <input type="file" id="fBulk" accept="image/*,.zip,application/zip" multiple hidden>
 <dialog id="dMis">
-  <div class="dh"><span></span><h2>날짜가 달라요</h2><button class="r" data-close>취소</button></div>
+  <div class="dh"><button class="xb" data-close aria-label="취소"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>날짜가 달라요</h2><span></span></div>
   <div class="body">
     <p style="margin:0 0 6px;font-weight:700" id="mText"></p>
     <p class="note" style="margin:0 0 16px">어느 날짜에 넣을까요?</p>
@@ -108,7 +108,7 @@
   </div>
 </dialog>
 <dialog id="dAsk">
-  <div class="dh"><span></span><h2 id="aTitle">날짜 정하기</h2><button class="r" data-close>그만</button></div>
+  <div class="dh"><button class="xb" data-close aria-label="그만 넣기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="aTitle">날짜 정하기</h2><span></span></div>
   <div class="body">
     <p class="note" style="margin:0 0 12px">이 사진에서는 찍은 날짜를 읽지 못했어요. 넣을 날짜를 골라 주세요.</p>
     <div class="photo" style="height:min(44dvh,420px)"><img id="aImg" alt=""></div>
@@ -118,7 +118,7 @@
   </div>
 </dialog>
 <dialog id="dReady">
-  <div class="dh"><span></span><h2 id="rTitle">파일 준비 완료</h2><button class="r" data-close>닫기</button></div>
+  <div class="dh"><button class="xb" data-close aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="rTitle">파일 준비 완료</h2><span></span></div>
   <div class="body">
     <p style="margin:0 0 4px;font-weight:700;overflow-wrap:anywhere" id="rName"></p>
     <p class="note" style="margin:0 0 16px" id="rSize"></p>
